@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Editar categoria | Controle Financeiro{% endblock %}
+{% block content %}
+<section class="panel">
+    <h2>Editar categoria</h2>
+    <form method="post" class="form-grid">
+        {% csrf_token %}
+        <label>Nome {{ form.nome }}</label>
+        <label>Cor {{ form.cor }}</label>
+        <label>Limite mensal (opcional) {{ form.limite_mensal }}</label>
+        <button type="submit" class="btn-primary">Salvar alterações</button>
+        <a class="btn-danger btn-inline" href="{% url 'categorias' %}">Cancelar</a>
+    </form>
+</section>
+{% endblock %}

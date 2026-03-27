@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Recorrências | Controle Financeiro{% endblock %}
+{% block content %}
+<section class="panel">
+    <h2>Nova regra recorrente</h2>
+    <form method="post" class="form-grid">
+        {% csrf_token %}
+        <input type="hidden" name="form_tipo" value="recorrencia">
+        {% if form.errors %}
+            <div class="full-width">
+                {% for erro in form.non_field_errors %}
+                    <p class="negativo">{{ erro }}</p>
+                {% endfor %}
+                {% for field in form %}
+                    {% for erro in field.errors %}
+                        <p class="negativo">{{ field.label }}: {{ erro }}</p>
+                    {% endfor %}
+                {% endfor %}
+            </div>
+        {% endif %}
+        <label>Descrição {{ form.descricao }}</label>
+        <label>Tipo {{ form.tipo }}</label>
+        <label>Categoria {{ form.categoria }}</label>
+        <label>Pessoa {{ form.pessoa }}</label>
+        <label>Forma de pagamento {{ form.forma_pagamento }}</label>
+        <label>Cartão (se crédito) {{ form.cartao }}</label>
+        <label>Parcelas {{ form.quantidade_parcelas }}</label>
+        <label>Valor {{ form.valor }}</label>
+        <label>Dia do lançamento {{ form.dia_vencimento }}</label>
+        <label>Data início {{ form.data_inicio }}</label>
+        <label>Data fim (opcional) {{ form.data_fim }}</label>
+        <label>Ativa {{ form.ativo }}</label>
+        <label class="full-width">Observação {{ form.observacao }}</label>
+        <button type="submit" class="btn-primary">Salvar regra</button>
+    </form>
+</section>
+
+<section class="panel">
+    <h2>Regras recorrentes</h2>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Descrição</th>
+                    <th>Tipo</th>
+                    <th>Pessoa</th>
+                    <th>Pagamento</th>
+                    <th>Dia</th>
+                    <th>Início</th>
+                    <th>Fim</th>
+                    <th>Valor</th>
+                    <th>Status</th>
+                    <th>Ação</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in recorrencias %}
+                    <tr>
+                        <td>{{ item.descricao }}</td>
+                        <td>{{ item.get_tipo_display }}</td>
+                        <td>{{ item.get_pessoa_display }}</td>
+                        <td>{{ item.forma_pagamento.nome|default:"-" }}</td>
+                        <td>{{ item.dia_vencimento }}</td>
+                        <td>{{ item.data_inicio|date:"d/m/Y" }}</td>
+                        <td>{{ item.data_fim|date:"d/m/Y"|default:"-" }}</td>
+                        <td>R$ {{ item.valor|floatformat:2 }}</td>
+                        <td>{% if item.ativo %}Ativa{% else %}Inativa{% endif %}</td>
+                        <td class="acao-cell">
+                            <details class="acoes-menu">
+                                <summary class="acoes-toggle" title="Ações">&#8942;</summary>
+                                <div class="acoes-dropdown">
+                                    <a class="acoes-item" href="{% url 'editar_recorrencia' item.id %}">Editar</a>
+                                    <form method="post" action="{% url 'remover_recorrencia' item.id %}">
+                                        {% csrf_token %}
+                                        <button type="submit" class="acoes-item acoes-item-danger">Remover</button>
+                                    </form>
+                                </div>
+                            </details>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="10">Nenhuma regra recorrente cadastrada.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

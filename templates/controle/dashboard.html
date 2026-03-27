@@ -1,0 +1,577 @@
+﻿{% extends "base.html" %}
+{% block title %}Dashboard | Controle Financeiro{% endblock %}
+{% block content %}
+<section class="panel">
+    <h2>Período de análise</h2>
+    <form method="get" class="form-grid">
+        <label>Mês
+            <select name="mes" class="input-control">
+                {% for numero, nome in meses %}
+                    <option value="{{ numero }}" {% if mes == numero %}selected{% endif %}>{{ nome }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>Ano
+            <select name="ano" class="input-control">
+                {% for item in anos %}
+                    <option value="{{ item }}" {% if ano == item %}selected{% endif %}>{{ item }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>Pessoa
+            <select name="pessoa" class="input-control">
+                <option value="" {% if not pessoa_dashboard %}selected{% endif %}>Todas</option>
+                <option value="PESSOA_1" {% if pessoa_dashboard == 'PESSOA_1' %}selected{% endif %}>Pessoa 1</option>
+                <option value="PESSOA_2" {% if pessoa_dashboard == 'PESSOA_2' %}selected{% endif %}>Pessoa 2</option>
+            </select>
+        </label>
+        <button type="submit" class="btn-primary">Atualizar</button>
+    </form>
+</section>
+
+<section class="kpis">
+    <article class="kpi-card">
+        <span>Entradas</span>
+        <h3>R$ {{ total_receitas|floatformat:2 }}</h3>
+    </article>
+    <article class="kpi-card">
+        <span>Saídas</span>
+        <h3>R$ {{ total_despesas|floatformat:2 }}</h3>
+    </article>
+    <article class="kpi-card">
+        <span>Saldo</span>
+        <h3 class="{% if saldo_acumulado < 0 %}negativo{% endif %}">R$ {{ saldo_acumulado|floatformat:2 }}</h3>
+    </article>
+</section>
+
+<section class="panel">
+    <h2>Alertas de limite por categoria</h2>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Categoria</th>
+                    <th>Gasto no mês</th>
+                    <th>Limite</th>
+                    <th>Uso</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in alertas_limite %}
+                <tr>
+                    <td>{{ item.categoria.nome }}</td>
+                    <td>R$ {{ item.gasto|floatformat:2 }}</td>
+                    <td>R$ {{ item.limite|floatformat:2 }}</td>
+                    <td>{{ item.percentual|floatformat:1 }}%</td>
+                    <td><span class="status-pill status-{{ item.status }}">{{ item.status_label }}</span></td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5">Nenhuma categoria com limite mensal definido.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="grid-2">
+    <article class="panel">
+        <h2>Próxima fatura ({{ proximo_mes_ref|date:"m/Y" }})</h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Cartão</th>
+                        <th>Total previsto</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in proxima_fatura %}
+                    <tr>
+                        <td>
+                            <span class="cartao-pill" style="background: {{ item.cor }}; color: {{ item.cor_texto }};">
+                                {{ item.nome }}
+                            </span>
+                        </td>
+                        <td>R$ {{ item.total|floatformat:2 }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="2">Sem parcelas previstas para o próximo mês.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <th>Total</th>
+                        <th>R$ {{ total_proxima_fatura|floatformat:2 }}</th>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </article>
+    <article class="panel">
+        <h2>Parcelas a pagar no mês atual - Crédito</h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Descrição</th>
+                        <th>Parcela</th>
+                        <th>Cartão</th>
+                        <th>Competência</th>
+                        <th>Valor</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in parcelas_pagar_mes %}
+                    <tr>
+                        <td>{{ p.lancamento.descricao }}</td>
+                        <td>{{ p.numero_parcela }}/{{ p.total_parcelas }}</td>
+                        <td>
+                            {% if p.lancamento.cartao %}
+                                <span class="cartao-pill" style="background: {{ p.lancamento.cartao.cor }}; color: {{ p.lancamento.cartao.cor_texto }};">
+                                    {{ p.lancamento.cartao.nome }}
+                                </span>
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+                        <td>{{ p.competencia|date:"m/Y" }}</td>
+                        <td>R$ {{ p.valor_parcela|floatformat:2 }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5">Sem parcelas a pagar neste mês.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <th colspan="4">Total</th>
+                        <th>R$ {{ total_parcelas_pagar_mes|floatformat:2 }}</th>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </article>
+</section>
+
+<section class="grid-2">
+    <article class="panel">
+        <h2>Análise por categoria</h2>
+        <div class="inline-filter">
+            <button type="button" class="btn-primary js-tab-trigger is-active" data-tab="competencia">Despesas do mês</button>
+            <button type="button" class="btn-primary js-tab-trigger" data-tab="compra">Compras realizadas no mês</button>
+        </div>
+        <p class="hint js-tab-panel" data-tab-panel="competencia">
+            Este gráfico mostra o impacto financeiro do mês: gastos já pagos (PIX, débito, dinheiro etc.) + parcelas do cartão que vencem neste mês.
+        </p>
+        <p class="hint js-tab-panel" data-tab-panel="compra" style="display: none;">
+            Este gráfico mostra tudo o que foi comprado no mês pela data da compra, incluindo parcelamentos pelo valor total.
+        </p>
+        <div class="chart-box chart-box-square js-tab-panel" data-tab-panel="competencia">
+            <canvas id="categoriaCompetenciaChart"></canvas>
+        </div>
+        <p class="hint js-tab-panel" data-tab-panel="competencia">
+            <strong>Total:</strong> R$ {{ total_categoria_competencia|floatformat:2 }}
+        </p>
+        <div class="chart-box chart-box-square js-tab-panel" data-tab-panel="compra" style="display: none;">
+            <canvas id="categoriaCompraChart"></canvas>
+        </div>
+        <p class="hint js-tab-panel" data-tab-panel="compra" style="display: none;">
+            <strong>Total:</strong> R$ {{ total_categoria_compra|floatformat:2 }}
+        </p>
+    </article>
+    <article class="panel">
+        <h2>Resumo de cartões</h2>
+        <p class="hint">As três visões de cartão foram separadas para reduzir ambiguidade entre compra, competência e fatura.</p>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Cartão</th>
+                        <th>Compra feita no mês</th>
+                        <th>Parcela que vence no mês</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in resumo_cartoes %}
+                    <tr>
+                        <td>
+                            <span class="cartao-pill" style="background: {{ item.cor }}; color: {{ item.cor_texto }};">
+                                {{ item.nome }}
+                            </span>
+                        </td>
+                        <td>R$ {{ item.compra_mes|floatformat:2 }}</td>
+                        <td>R$ {{ item.parcela_mes|floatformat:2 }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="3">Sem dados de cartão no período.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </article>
+</section>
+
+<section class="panel">
+    <h2>Fluxo diário (entradas x saídas)</h2>
+    <div class="chart-box chart-box-wide">
+        <canvas id="diarioChart"></canvas>
+    </div>
+</section>
+
+<section class="panel">
+    <h2>Visão anual ({{ ano }})</h2>
+    <p class="hint">Tendência mensal de entradas, saídas e saldo no ano selecionado.</p>
+    <div class="chart-box chart-box-wide">
+        <canvas id="anualChart"></canvas>
+    </div>
+</section>
+
+<section class="panel">
+    <h2>Movimentações recentes</h2>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Data</th>
+                    <th>Descrição</th>
+                    <th>Obs.</th>
+                    <th>Tipo</th>
+                    <th>Pessoa</th>
+                    <th>Categoria</th>
+                    <th>Pagamento</th>
+                    <th>Status</th>
+                    <th>Valor</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in lancamentos_recentes %}
+                <tr>
+                    <td>{{ item.data|date:"d/m/Y" }}</td>
+                    <td>{{ item.descricao }}</td>
+                    <td class="obs-cell">
+                        {% if item.observacao %}
+                            <details class="obs-menu">
+                                <summary class="obs-toggle" title="Ver observação">i</summary>
+                                <div class="obs-dropdown">{{ item.observacao|linebreaksbr }}</div>
+                            </details>
+                        {% endif %}
+                    </td>
+                    <td>{{ item.get_tipo_display }}</td>
+                    <td>{{ item.get_pessoa_display }}</td>
+                    <td>{{ item.categoria.nome|default:"Sem categoria" }}</td>
+                    <td>
+                        {% if item.forma_pagamento %}
+                            {% if item.forma_pagamento.codigo == 'CREDITO' and item.quantidade_parcelas > 1 %}
+                                Crédito {{ item.quantidade_parcelas }}x
+                            {% else %}
+                                {{ item.forma_pagamento.nome }}
+                            {% endif %}
+                        {% else %}
+                            -
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if item.confirmado %}
+                            <span class="status-pill status-ok">Confirmado</span>
+                        {% else %}
+                            <span class="status-pill status-atencao">Previsto</span>
+                        {% endif %}
+                    </td>
+                    <td class="{% if item.tipo == 'DESPESA' %}negativo{% else %}positivo{% endif %}">
+                        R$ {{ item.valor|floatformat:2 }}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="9">Nenhuma movimentação no período.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <p class="hint">
+        Exibindo as últimas 10 movimentações.
+        <a href="/lancamentos/?mes={{ mes }}&ano={{ ano }}{% if pessoa_dashboard %}&pessoa={{ pessoa_dashboard }}{% endif %}">Ver histórico completo</a>.
+    </p>
+</section>
+
+{{ labels_categoria_competencia|json_script:"labels-categoria-competencia" }}
+{{ valores_categoria_competencia|json_script:"valores-categoria-competencia" }}
+{{ cores_categoria_competencia|json_script:"cores-categoria-competencia" }}
+{{ labels_categoria_compra|json_script:"labels-categoria-compra" }}
+{{ valores_categoria_compra|json_script:"valores-categoria-compra" }}
+{{ cores_categoria_compra|json_script:"cores-categoria-compra" }}
+{{ labels_dias|json_script:"labels-dias" }}
+{{ receitas_dia|json_script:"receitas-dia" }}
+{{ despesas_dia|json_script:"despesas-dia" }}
+{{ labels_ano|json_script:"labels-ano" }}
+{{ receitas_ano|json_script:"receitas-ano" }}
+{{ despesas_ano|json_script:"despesas-ano" }}
+{{ saldo_ano|json_script:"saldo-ano" }}
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+const labelsCategoriaCompetencia = JSON.parse(document.getElementById("labels-categoria-competencia").textContent);
+const valoresCategoriaCompetencia = JSON.parse(document.getElementById("valores-categoria-competencia").textContent);
+const coresCategoriaCompetencia = JSON.parse(document.getElementById("cores-categoria-competencia").textContent);
+const labelsCategoriaCompra = JSON.parse(document.getElementById("labels-categoria-compra").textContent);
+const valoresCategoriaCompra = JSON.parse(document.getElementById("valores-categoria-compra").textContent);
+const coresCategoriaCompra = JSON.parse(document.getElementById("cores-categoria-compra").textContent);
+const labelsDias = JSON.parse(document.getElementById("labels-dias").textContent);
+const receitasDia = JSON.parse(document.getElementById("receitas-dia").textContent);
+const despesasDia = JSON.parse(document.getElementById("despesas-dia").textContent);
+const labelsAno = JSON.parse(document.getElementById("labels-ano").textContent);
+const receitasAno = JSON.parse(document.getElementById("receitas-ano").textContent);
+const despesasAno = JSON.parse(document.getElementById("despesas-ano").textContent);
+const saldoAno = JSON.parse(document.getElementById("saldo-ano").textContent);
+const brlFormatter = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+const chartTextColor = "#dbeafe";
+const chartMutedColor = "rgba(143, 164, 199, 0.72)";
+const chartGridColor = "rgba(143, 164, 199, 0.12)";
+
+Chart.defaults.color = chartTextColor;
+Chart.defaults.borderColor = chartGridColor;
+Chart.defaults.font.family = "Montserrat, sans-serif";
+Chart.defaults.plugins.legend.labels.boxWidth = 20;
+Chart.defaults.plugins.legend.labels.boxHeight = 10;
+Chart.defaults.plugins.legend.labels.usePointStyle = true;
+Chart.defaults.plugins.legend.labels.pointStyle = "rectRounded";
+
+const categoriaChartOptions = {
+    responsive: true,
+    maintainAspectRatio: true,
+    aspectRatio: 1,
+    cutout: "62%",
+    animation: {
+        animateRotate: true,
+        animateScale: true
+    },
+    plugins: {
+        legend: {
+            position: "top",
+            labels: {
+                color: chartTextColor,
+                padding: 18
+            }
+        },
+        tooltip: {
+            backgroundColor: "rgba(7, 15, 28, 0.94)",
+            borderColor: "rgba(50, 215, 255, 0.22)",
+            borderWidth: 1,
+            titleColor: "#ffffff",
+            bodyColor: "#dbeafe",
+            padding: 12,
+            callbacks: {
+                label: (context) => `${context.label}: ${brlFormatter.format(context.parsed || 0)}`
+            }
+        }
+    }
+};
+
+new Chart(document.getElementById("categoriaCompetenciaChart"), {
+    type: "doughnut",
+    data: {
+        labels: labelsCategoriaCompetencia,
+        datasets: [{
+            data: valoresCategoriaCompetencia,
+            backgroundColor: coresCategoriaCompetencia,
+            borderColor: "rgba(7, 15, 29, 0.96)",
+            borderWidth: 3,
+            hoverOffset: 10
+        }]
+    },
+    options: categoriaChartOptions
+});
+
+new Chart(document.getElementById("categoriaCompraChart"), {
+    type: "doughnut",
+    data: {
+        labels: labelsCategoriaCompra,
+        datasets: [{
+            data: valoresCategoriaCompra,
+            backgroundColor: coresCategoriaCompra,
+            borderColor: "rgba(7, 15, 29, 0.96)",
+            borderWidth: 3,
+            hoverOffset: 10
+        }]
+    },
+    options: categoriaChartOptions
+});
+
+new Chart(document.getElementById("diarioChart"), {
+    type: "bar",
+    data: {
+        labels: labelsDias,
+        datasets: [
+            {
+                label: "Entradas",
+                data: receitasDia,
+                backgroundColor: "rgba(34, 197, 94, 0.78)",
+                borderRadius: 8,
+                borderSkipped: false
+            },
+            {
+                label: "Saídas",
+                data: despesasDia,
+                backgroundColor: "rgba(255, 95, 122, 0.82)",
+                borderRadius: 8,
+                borderSkipped: false
+            }
+        ]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: {
+            mode: "index",
+            intersect: false
+        },
+        scales: {
+            x: {
+                grid: {
+                    color: chartGridColor
+                },
+                ticks: {
+                    color: chartMutedColor
+                }
+            },
+            y: {
+                grid: {
+                    color: chartGridColor
+                },
+                ticks: {
+                    color: chartMutedColor,
+                    callback: (value) => brlFormatter.format(value)
+                }
+            }
+        },
+        plugins: {
+            legend: {
+                labels: {
+                    color: chartTextColor
+                }
+            },
+            tooltip: {
+                backgroundColor: "rgba(7, 15, 28, 0.94)",
+                borderColor: "rgba(50, 215, 255, 0.22)",
+                borderWidth: 1,
+                titleColor: "#ffffff",
+                bodyColor: "#dbeafe",
+                padding: 12,
+                callbacks: {
+                    label: (context) => `${context.dataset.label}: ${brlFormatter.format(context.parsed.y || 0)}`
+                }
+            }
+        }
+    }
+});
+
+new Chart(document.getElementById("anualChart"), {
+    type: "line",
+    data: {
+        labels: labelsAno,
+        datasets: [
+            {
+                label: "Entradas",
+                data: receitasAno,
+                borderColor: "#22c55e",
+                backgroundColor: "rgba(34, 197, 94, 0.12)",
+                pointBackgroundColor: "#22c55e",
+                pointRadius: 4,
+                pointHoverRadius: 6,
+                tension: 0.34,
+                fill: false
+            },
+            {
+                label: "Saídas",
+                data: despesasAno,
+                borderColor: "#ff5f7a",
+                backgroundColor: "rgba(255, 95, 122, 0.12)",
+                pointBackgroundColor: "#ff5f7a",
+                pointRadius: 4,
+                pointHoverRadius: 6,
+                tension: 0.34,
+                fill: false
+            },
+            {
+                label: "Saldo",
+                data: saldoAno,
+                borderColor: "#32d7ff",
+                backgroundColor: "rgba(50, 215, 255, 0.14)",
+                pointBackgroundColor: "#32d7ff",
+                pointRadius: 4,
+                pointHoverRadius: 6,
+                tension: 0.34,
+                fill: false
+            },
+        ]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: {
+            mode: "index",
+            intersect: false
+        },
+        scales: {
+            x: {
+                grid: {
+                    color: chartGridColor
+                },
+                ticks: {
+                    color: chartMutedColor
+                }
+            },
+            y: {
+                grid: {
+                    color: chartGridColor
+                },
+                ticks: {
+                    color: chartMutedColor,
+                    callback: (value) => brlFormatter.format(value)
+                }
+            }
+        },
+        plugins: {
+            legend: {
+                labels: {
+                    color: chartTextColor
+                }
+            },
+            tooltip: {
+                backgroundColor: "rgba(7, 15, 28, 0.94)",
+                borderColor: "rgba(50, 215, 255, 0.22)",
+                borderWidth: 1,
+                titleColor: "#ffffff",
+                bodyColor: "#dbeafe",
+                padding: 12,
+                callbacks: {
+                    label: (context) => `${context.dataset.label}: ${brlFormatter.format(context.parsed.y || 0)}`
+                }
+            }
+        }
+    }
+});
+
+const tabTriggers = document.querySelectorAll(".js-tab-trigger");
+const tabPanels = document.querySelectorAll(".js-tab-panel");
+tabTriggers.forEach((trigger) => {
+    trigger.addEventListener("click", () => {
+        const selectedTab = trigger.dataset.tab;
+        tabTriggers.forEach((btn) => btn.classList.toggle("is-active", btn === trigger));
+        tabPanels.forEach((panel) => {
+            panel.style.display = panel.dataset.tabPanel === selectedTab ? "block" : "none";
+        });
+    });
+});
+</script>
+{% endblock %}
+

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Editar recorrência | Controle Financeiro{% endblock %}
+{% block content %}
+<section class="panel">
+    <h2>Editar regra recorrente</h2>
+    <form method="post" class="form-grid">
+        {% csrf_token %}
+        {% if form.errors %}
+            <div class="full-width">
+                {% for erro in form.non_field_errors %}
+                    <p class="negativo">{{ erro }}</p>
+                {% endfor %}
+                {% for field in form %}
+                    {% for erro in field.errors %}
+                        <p class="negativo">{{ field.label }}: {{ erro }}</p>
+                    {% endfor %}
+                {% endfor %}
+            </div>
+        {% endif %}
+        <label>Descrição {{ form.descricao }}</label>
+        <label>Tipo {{ form.tipo }}</label>
+        <label>Categoria {{ form.categoria }}</label>
+        <label>Pessoa {{ form.pessoa }}</label>
+        <label>Forma de pagamento {{ form.forma_pagamento }}</label>
+        <label>Cartão (se crédito) {{ form.cartao }}</label>
+        <label>Parcelas {{ form.quantidade_parcelas }}</label>
+        <label>Valor {{ form.valor }}</label>
+        <label>Dia do lançamento {{ form.dia_vencimento }}</label>
+        <label>Data início {{ form.data_inicio }}</label>
+        <label>Data fim (opcional) {{ form.data_fim }}</label>
+        <label>Ativa {{ form.ativo }}</label>
+        <label class="full-width">Observação {{ form.observacao }}</label>
+        <button type="submit" class="btn-primary">Salvar alterações</button>
+        <a class="btn-danger btn-inline" href="{% url 'recorrencias' %}">Cancelar</a>
+    </form>
+</section>
+{% endblock %}

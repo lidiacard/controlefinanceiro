@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Configurações | Controle Financeiro{% endblock %}
+{% block content %}
+<section class="panel">
+    <h2>Configurações</h2>
+    <p class="hint">Centralize aqui os cadastros de apoio e a base inicial do sistema.</p>
+    <div class="config-actions">
+        <a href="{% url 'categorias' %}" class="btn-primary">Categorias</a>
+        <a href="{% url 'cartoes' %}" class="btn-primary">Cartões</a>
+    </div>
+</section>
+
+<section class="panel" id="saldo-inicial">
+    <h2>Saldo inicial do sistema</h2>
+    <form method="post" class="form-grid">
+        {% csrf_token %}
+        <input type="hidden" name="form_tipo" value="saldo_inicial">
+        <label>Saldo inicial
+            {{ saldo_inicial_form.saldo_inicial }}
+            {% if saldo_inicial_form.saldo_inicial.errors %}
+                <span class="negativo">{{ saldo_inicial_form.saldo_inicial.errors.0 }}</span>
+            {% endif %}
+        </label>
+        <label>Data de referência
+            {{ saldo_inicial_form.data_referencia_saldo }}
+            {% if saldo_inicial_form.data_referencia_saldo.errors %}
+                <span class="negativo">{{ saldo_inicial_form.data_referencia_saldo.errors.0 }}</span>
+            {% endif %}
+        </label>
+        <button type="submit" class="btn-primary">Salvar saldo inicial</button>
+    </form>
+    <p class="hint">
+        Base atual: <strong>R$ {{ saldo_inicial|floatformat:2 }}</strong> em {{ data_referencia_saldo|date:"d/m/Y" }}.
+        Esse valor funciona como ponto de partida para o saldo acumulado do sistema.
+    </p>
+</section>
+{% endblock %}

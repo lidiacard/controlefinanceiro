@@ -1,0 +1,66 @@
+﻿{% extends "base.html" %}
+{% block title %}Cartões | Controle Financeiro{% endblock %}
+{% block content %}
+<section class="panel">
+    <h2>Cadastro de cartões</h2>
+    <form method="post" class="form-grid">
+        {% csrf_token %}
+        <input type="hidden" name="form_tipo" value="cartao">
+        <label>Nome {{ form.nome }}</label>
+        <label>Cor {{ form.cor }}</label>
+        <label>Dia de fechamento {{ form.dia_fechamento }}</label>
+        <label>Dia de vencimento {{ form.dia_vencimento }}</label>
+        <label>Ativo {{ form.ativo }}</label>
+        <button type="submit" class="btn-primary">Salvar cartão</button>
+    </form>
+</section>
+
+<section class="panel">
+    <h2>Cartões cadastrados</h2>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Nome</th>
+                    <th>Cor</th>
+                    <th>Fechamento</th>
+                    <th>Vencimento</th>
+                    <th>Status</th>
+                    <th>Ação</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in cartoes %}
+                <tr>
+                    <td>
+                        <span class="cartao-pill" style="background: {{ item.cor }}; color: {{ item.cor_texto }};">
+                            {{ item.nome }}
+                        </span>
+                    </td>
+                    <td>{{ item.cor }}</td>
+                    <td>Dia {{ item.dia_fechamento }}</td>
+                    <td>Dia {{ item.dia_vencimento }}</td>
+                    <td>{% if item.ativo %}Ativo{% else %}Inativo{% endif %}</td>
+                    <td class="acao-cell">
+                        <details class="acoes-menu">
+                            <summary class="acoes-toggle" title="Ações">&#8942;</summary>
+                            <div class="acoes-dropdown">
+                                <a class="acoes-item" href="{% url 'editar_cartao' item.id %}">Editar</a>
+                                <form method="post" action="{% url 'remover_cartao' item.id %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="acoes-item acoes-item-danger">Remover</button>
+                                </form>
+                            </div>
+                        </details>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6">Nenhum cartão cadastrado.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

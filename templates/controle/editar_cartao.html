@@ -1,0 +1,18 @@
+﻿{% extends "base.html" %}
+{% block title %}Editar cartão | Controle Financeiro{% endblock %}
+{% block content %}
+<section class="panel">
+    <h2>Editar cartão</h2>
+    <p class="hint">As alterações do cartão valem para novos lançamentos e não recalculam movimentações já registradas.</p>
+    <form method="post" class="form-grid">
+        {% csrf_token %}
+        <label>Nome {{ form.nome }}</label>
+        <label>Cor {{ form.cor }}</label>
+        <label>Dia de fechamento {{ form.dia_fechamento }}</label>
+        <label>Dia de vencimento {{ form.dia_vencimento }}</label>
+        <label>Ativo {{ form.ativo }}</label>
+        <button type="submit" class="btn-primary">Salvar alterações</button>
+        <a class="btn-danger btn-inline" href="{% url 'cartoes' %}">Cancelar</a>
+    </form>
+</section>
+{% endblock %}

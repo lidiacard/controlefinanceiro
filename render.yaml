@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: controle-financeiro-django
+    env: python
+    plan: free
+    buildCommand: "bash build.sh"
+    startCommand: "gunicorn financeiro.wsgi:application"
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: DEBUG
+        value: "False"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ALLOWED_HOSTS
+        value: ".onrender.com"
+      - key: CSRF_TRUSTED_ORIGINS
+        value: "https://*.onrender.com"
+      - key: DATABASE_URL
+        sync: false

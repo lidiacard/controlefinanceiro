@@ -1,0 +1,187 @@
+﻿{% extends "base.html" %}
+{% block title %}Movimentações | Controle Financeiro{% endblock %}
+{% block content %}
+<section class="panel">
+    <h2>Nova movimentação</h2>
+    <form method="post" class="form-grid">
+        {% csrf_token %}
+        <input type="hidden" name="form_tipo" value="lancamento">
+        {% if lancamento_form.errors %}
+            <div class="full-width">
+                {% for erro in lancamento_form.non_field_errors %}
+                    <p class="negativo">{{ erro }}</p>
+                {% endfor %}
+                {% for field in lancamento_form %}
+                    {% for erro in field.errors %}
+                        <p class="negativo">{{ field.label }}: {{ erro }}</p>
+                    {% endfor %}
+                {% endfor %}
+            </div>
+        {% endif %}
+        <label>Descrição {{ lancamento_form.descricao }}</label>
+        <label>Tipo {{ lancamento_form.tipo }}</label>
+        <label>Categoria {{ lancamento_form.categoria }}</label>
+        <label>Pessoa {{ lancamento_form.pessoa }}</label>
+        <label>Forma de pagamento {{ lancamento_form.forma_pagamento }}</label>
+        <label>Cartão (se crédito) {{ lancamento_form.cartao }}</label>
+        <label>Parcelas {{ lancamento_form.quantidade_parcelas }}</label>
+        <label>Valor {{ lancamento_form.valor }}</label>
+        <label>Data {{ lancamento_form.data }}</label>
+        <label class="full-width">Observação {{ lancamento_form.observacao }}</label>
+        <button type="submit" class="btn-primary">Salvar movimentação</button>
+    </form>
+</section>
+
+<section class="panel">
+    <h2>Consulta</h2>
+    <form method="get" class="form-grid">
+        <label class="full-width">Busca global (todo o histórico)
+            <input class="input-control" type="text" name="q" value="{{ busca_global }}" placeholder="Descrição, observação, cartão ou valor">
+        </label>
+        <label>Mês
+            <select name="mes" class="input-control">
+                {% for numero, nome in meses %}
+                    <option value="{{ numero }}" {% if mes == numero %}selected{% endif %}>{{ nome }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>Ano
+            <select name="ano" class="input-control">
+                {% for item in anos %}
+                    <option value="{{ item }}" {% if ano == item %}selected{% endif %}>{{ item }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>Tipo
+            <select name="tipo" class="input-control">
+                <option value="">Todos</option>
+                <option value="RECEITA" {% if tipo_filtro == 'RECEITA' %}selected{% endif %}>Entrada</option>
+                <option value="DESPESA" {% if tipo_filtro == 'DESPESA' %}selected{% endif %}>Saída</option>
+            </select>
+        </label>
+        <label>Pessoa
+            <select name="pessoa" class="input-control">
+                <option value="">Todas</option>
+                <option value="AMBOS" {% if pessoa_filtro == 'AMBOS' %}selected{% endif %}>Ambos</option>
+                <option value="PESSOA_1" {% if pessoa_filtro == 'PESSOA_1' %}selected{% endif %}>Pessoa 1</option>
+                <option value="PESSOA_2" {% if pessoa_filtro == 'PESSOA_2' %}selected{% endif %}>Pessoa 2</option>
+            </select>
+        </label>
+        <label>Categoria
+            <select name="categoria" class="input-control">
+                <option value="">Todas</option>
+                {% for item in categorias %}
+                    <option value="{{ item.id }}" {% if categoria_filtro == item.id|stringformat:'s' %}selected{% endif %}>
+                        {{ item.nome }}
+                    </option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>Forma de pagamento
+            <select name="forma_pagamento" class="input-control">
+                <option value="">Todas</option>
+                {% for fp in formas_pagamento %}
+                    <option value="{{ fp.id }}" {% if forma_pagamento_filtro == fp.id|stringformat:'s' %}selected{% endif %}>{{ fp.nome }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>Status
+            <select name="confirmacao" class="input-control">
+                <option value="" {% if not confirmacao_filtro %}selected{% endif %}>Todos</option>
+                <option value="confirmado" {% if confirmacao_filtro == 'confirmado' %}selected{% endif %}>Confirmado</option>
+                <option value="previsto" {% if confirmacao_filtro == 'previsto' %}selected{% endif %}>Previsto</option>
+            </select>
+        </label>
+        <label>Data
+            <input class="input-control js-date-picker" type="text" name="data" value="{{ data_filtro }}" autocomplete="off" placeholder="dd/mm/aaaa">
+        </label>
+        <label>Busca
+            <input class="input-control" type="text" name="busca" value="{{ busca_filtro }}" placeholder="Descrição">
+        </label>
+        <button type="submit" class="btn-primary">Filtrar</button>
+    </form>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Data</th>
+                    <th>Descrição</th>
+                    <th>Obs.</th>
+                    <th>Tipo</th>
+                    <th>Pessoa</th>
+                    <th>Pagamento</th>
+                    <th>Cartão</th>
+                    <th>Parcelas</th>
+                    <th>Categoria</th>
+                    <th>Status</th>
+                    <th>Valor total</th>
+                    <th>Ação</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in lancamentos %}
+                    <tr>
+                        <td>{{ item.data|date:"d/m/Y" }}</td>
+                        <td>{{ item.descricao }}</td>
+                        <td class="obs-cell">
+                            {% if item.observacao %}
+                                <details class="obs-menu">
+                                    <summary class="obs-toggle" title="Ver observação">i</summary>
+                                    <div class="obs-dropdown">{{ item.observacao|linebreaksbr }}</div>
+                                </details>
+                            {% endif %}
+                        </td>
+                        <td>{{ item.get_tipo_display }}</td>
+                        <td>{{ item.get_pessoa_display }}</td>
+                        <td>{{ item.forma_pagamento.nome|default:"-" }}</td>
+                        <td>{{ item.cartao.nome|default:"-" }}</td>
+                        <td>{{ item.quantidade_parcelas }}</td>
+                        <td>{{ item.categoria.nome|default:"Sem categoria" }}</td>
+                        <td>
+                            {% if item.confirmado %}
+                                <span class="status-pill status-ok">Confirmado</span>
+                            {% else %}
+                                <span class="status-pill status-atencao">Previsto</span>
+                            {% endif %}
+                        </td>
+                        <td class="{% if item.tipo == 'DESPESA' %}negativo{% else %}positivo{% endif %}">
+                            R$ {{ item.valor|floatformat:2 }}
+                        </td>
+                        <td class="acao-cell">
+                            <details class="acoes-menu">
+                                <summary class="acoes-toggle" title="Ações">&#8942;</summary>
+                                <div class="acoes-dropdown">
+                                    <a class="acoes-item" href="{% url 'editar_lancamento' item.id %}?next={{ current_path|urlencode }}">Editar</a>
+                                    <form method="post" action="{% url 'remover_lancamento' item.id %}">
+                                        {% csrf_token %}
+                                        <button type="submit" class="acoes-item acoes-item-danger">Remover</button>
+                                    </form>
+                                    <form method="post" action="{% url 'alternar_confirmacao_lancamento' item.id %}">
+                                        {% csrf_token %}
+                                        <button type="submit" class="acoes-item">
+                                            {% if item.confirmado %}Marcar como previsto{% else %}Marcar como confirmado{% endif %}
+                                        </button>
+                                    </form>
+                                </div>
+                            </details>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="12">Sem movimentações para os filtros selecionados.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr>
+                    <th colspan="10">Total</th>
+                    <th>R$ {{ total_valor_consulta|floatformat:2 }}</th>
+                    <th></th>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</section>
+{% endblock %}
+

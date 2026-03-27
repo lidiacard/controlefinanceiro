@@ -1,0 +1,61 @@
+﻿{% extends "base.html" %}
+{% block title %}Categorias | Controle Financeiro{% endblock %}
+{% block content %}
+<section class="panel">
+    <h2>Cadastro de categorias</h2>
+    <form method="post" class="form-grid">
+        {% csrf_token %}
+        <label>Nome {{ form.nome }}</label>
+        <label>Cor {{ form.cor }}</label>
+        <label>Limite mensal (opcional) {{ form.limite_mensal }}</label>
+        <button type="submit" class="btn-primary">Salvar categoria</button>
+    </form>
+</section>
+
+<section class="panel">
+    <h2>Lista de categorias</h2>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Nome</th>
+                    <th>Cor</th>
+                    <th>Limite mensal</th>
+                    <th>Ação</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in categorias %}
+                <tr>
+                    <td>{{ item.nome }}</td>
+                    <td><span class="cor-badge" style="background: {{ item.cor }};"></span>{{ item.cor }}</td>
+                    <td>
+                        {% if item.limite_mensal %}
+                            R$ {{ item.limite_mensal|floatformat:2 }}
+                        {% else %}
+                            Não definido
+                        {% endif %}
+                    </td>
+                    <td class="acao-cell">
+                        <details class="acoes-menu">
+                            <summary class="acoes-toggle" title="Ações">&#8942;</summary>
+                            <div class="acoes-dropdown">
+                                <a class="acoes-item" href="{% url 'editar_categoria' item.id %}">Editar</a>
+                                <form method="post" action="{% url 'remover_categoria' item.id %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="acoes-item acoes-item-danger">Remover</button>
+                                </form>
+                            </div>
+                        </details>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4">Nenhuma categoria cadastrada.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

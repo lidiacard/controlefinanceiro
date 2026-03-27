@@ -1,0 +1,39 @@
+﻿{% extends "base.html" %}
+{% block title %}Editar movimentação | Controle Financeiro{% endblock %}
+{% block content %}
+<section class="panel">
+    <h2>Editar movimentação</h2>
+    <form method="post" class="form-grid">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next_url }}">
+        {% if form.errors %}
+            <div class="full-width">
+                {% for erro in form.non_field_errors %}
+                    <p class="negativo">{{ erro }}</p>
+                {% endfor %}
+                {% for field in form %}
+                    {% for erro in field.errors %}
+                        <p class="negativo">{{ field.label }}: {{ erro }}</p>
+                    {% endfor %}
+                {% endfor %}
+            </div>
+        {% endif %}
+        <label>Descrição {{ form.descricao }}</label>
+        <label>Tipo {{ form.tipo }}</label>
+        <label>Categoria {{ form.categoria }}</label>
+        <label>Pessoa {{ form.pessoa }}</label>
+        <label>Forma de pagamento {{ form.forma_pagamento }}</label>
+        <label>Cartão (se crédito) {{ form.cartao }}</label>
+        <label>Parcelas {{ form.quantidade_parcelas }}</label>
+        <label>Valor {{ form.valor }}</label>
+        <label>Data {{ form.data }}</label>
+        <label class="full-width">Observação {{ form.observacao }}</label>
+        <button type="submit" class="btn-primary">Salvar alterações</button>
+        {% if next_url %}
+            <a class="btn-danger btn-inline" href="{{ next_url }}">Cancelar</a>
+        {% else %}
+            <a class="btn-danger btn-inline" href="{% url 'lancamentos' %}">Cancelar</a>
+        {% endif %}
+    </form>
+</section>
+{% endblock %}

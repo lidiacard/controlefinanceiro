@@ -1,0 +1,65 @@
+﻿{% load static %}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Controle Financeiro{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <link rel="stylesheet" href="{% static 'controle/css/style.css' %}">
+</head>
+<body>
+    <header class="topbar">
+        <div class="container topbar-content">
+            <div class="brand">
+                <a href="{% url 'dashboard' %}" style="display: flex; align-items: center; gap: 1rem; text-decoration: none; color: inherit;">
+                    <img src="{% static 'controle/img/logo.png' %}" alt="Logo do sistema" class="brand-logo">
+                    <div>
+                        <h1>Controle Financeiro</h1>
+                        <p>Gestão mensal de entradas, saídas e metas.</p>
+                    </div>
+                </a>
+            </div>
+            <nav class="menu">
+                <a href="{% url 'dashboard' %}" class="{% if request.resolver_match.url_name == 'dashboard' %}is-active{% endif %}">Dashboard</a>
+                <a href="{% url 'resumo_financeiro' %}" class="{% if request.resolver_match.url_name == 'resumo_financeiro' %}is-active{% endif %}">Resumo</a>
+                <a href="{% url 'lancamentos' %}" class="{% if request.resolver_match.url_name == 'lancamentos' or request.resolver_match.url_name == 'editar_lancamento' %}is-active{% endif %}">Movimentações</a>
+                <a href="{% url 'recorrencias' %}" class="{% if request.resolver_match.url_name == 'recorrencias' or request.resolver_match.url_name == 'editar_recorrencia' %}is-active{% endif %}">Recorrências</a>
+                <details class="menu-dropdown">
+                    <summary class="menu-dropdown-toggle {% if request.resolver_match.url_name == 'configuracoes' or request.resolver_match.url_name == 'categorias' or request.resolver_match.url_name == 'editar_categoria' or request.resolver_match.url_name == 'cartoes' or request.resolver_match.url_name == 'editar_cartao' %}is-active{% endif %}">Configurações</summary>
+                    <div class="menu-dropdown-list">
+                        <a href="{% url 'categorias' %}">Categorias</a>
+                        <a href="{% url 'cartoes' %}">Cartões</a>
+                        <a href="{% url 'configuracoes' %}#saldo-inicial">Saldo inicial</a>
+                    </div>
+                </details>
+                {% if user.is_authenticated %}
+                    <form method="post" action="{% url 'logout' %}" class="menu-logout-form">
+                        {% csrf_token %}
+                        <button type="submit" class="menu-link-btn">Sair</button>
+                    </form>
+                {% endif %}
+            </nav>
+        </div>
+    </header>
+
+    <main class="container page-content">
+        {% if messages %}
+            <ul class="messages">
+                {% for message in messages %}
+                    <li class="message-item">{{ message }}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+        {% block content %}{% endblock %}
+    </main>
+    <script src="{% static 'controle/js/money-mask.js' %}"></script>
+    <script src="{% static 'controle/js/actions-menu.js' %}"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/pt.js"></script>
+    <script src="{% static 'controle/js/date-picker.js' %}"></script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Entrar | Controle Financeiro{% endblock %}
+{% block content %}
+<section class="panel" style="max-width: 480px; margin: 24px auto 0;">
+    <h2>Acesso ao sistema</h2>
+    <form method="post" class="form-grid" style="grid-template-columns: 1fr;">
+        {% csrf_token %}
+        {% if form.errors %}
+            <p class="negativo">Usuário ou senha inválidos.</p>
+        {% endif %}
+        {% if next %}
+            <input type="hidden" name="next" value="{{ next }}">
+        {% endif %}
+        <label>Usuário
+            <input class="input-control" type="text" name="username" autofocus required>
+        </label>
+        <label>Senha
+            <input class="input-control" type="password" name="password" required>
+        </label>
+        <button type="submit" class="btn-primary">Entrar</button>
+    </form>
+</section>
+{% endblock %}

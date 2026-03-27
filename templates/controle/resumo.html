@@ -1,0 +1,150 @@
+﻿{% extends "base.html" %}
+{% block title %}Resumo financeiro | Controle Financeiro{% endblock %}
+{% block content %}
+<section class="panel">
+    <h2>Resumo financeiro</h2>
+    <form method="get" class="form-grid">
+        <label>Mês
+            <select name="mes" class="input-control">
+                {% for numero, nome in meses %}
+                    <option value="{{ numero }}" {% if mes == numero %}selected{% endif %}>{{ nome }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>Ano
+            <select name="ano" class="input-control">
+                {% for item in anos %}
+                    <option value="{{ item }}" {% if ano == item %}selected{% endif %}>{{ item }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>Pessoa
+            <select name="pessoa" class="input-control">
+                <option value="" {% if not pessoa_dashboard %}selected{% endif %}>Todas</option>
+                <option value="PESSOA_1" {% if pessoa_dashboard == 'PESSOA_1' %}selected{% endif %}>Pessoa 1</option>
+                <option value="PESSOA_2" {% if pessoa_dashboard == 'PESSOA_2' %}selected{% endif %}>Pessoa 2</option>
+            </select>
+        </label>
+        <button type="submit" class="btn-primary">Atualizar resumo</button>
+    </form>
+</section>
+
+<section class="kpis">
+    <article class="kpi-card">
+        <span>Saldo atual</span>
+        <h3 class="{% if saldo_acumulado < 0 %}negativo{% endif %}">R$ {{ saldo_acumulado|floatformat:2 }}</h3>
+    </article>
+    <article class="kpi-card">
+        <span>Despesas do mês</span>
+        <h3>R$ {{ total_despesas|floatformat:2 }}</h3>
+    </article>
+    <article class="kpi-card">
+        <span>Total recebido</span>
+        <h3>R$ {{ total_receitas|floatformat:2 }}</h3>
+    </article>
+    <article class="kpi-card">
+        <span>Próxima fatura</span>
+        <h3>R$ {{ total_proxima_fatura|floatformat:2 }}</h3>
+    </article>
+</section>
+
+<section class="grid-2">
+    <article class="panel">
+        <h2>Cartões próximos do vencimento</h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Cartão</th>
+                        <th>Vencimento</th>
+                        <th>Parcela do mês</th>
+                        <th>Próxima fatura</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in cartoes_proximos_vencimento %}
+                    <tr>
+                        <td>
+                            <span class="cartao-pill" style="background: {{ item.cor }}; color: {{ item.cor_texto }};">
+                                {{ item.nome }}
+                            </span>
+                        </td>
+                        <td>Dia {{ item.dia_vencimento }}</td>
+                        <td>R$ {{ item.parcela_mes|floatformat:2 }}</td>
+                        <td>R$ {{ item.proxima_fatura|floatformat:2 }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="4">Nenhum cartão com parcela vencendo neste mês.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </article>
+
+    <article class="panel">
+        <h2>Categorias estouradas</h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Categoria</th>
+                        <th>Gasto</th>
+                        <th>Limite</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in categorias_estouradas %}
+                    <tr>
+                        <td>{{ item.categoria.nome }}</td>
+                        <td>R$ {{ item.gasto|floatformat:2 }}</td>
+                        <td>R$ {{ item.limite|floatformat:2 }}</td>
+                        <td><span class="status-pill status-{{ item.status }}">{{ item.status_label }}</span></td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="4">Nenhuma categoria em atenção no período.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </article>
+</section>
+
+<section class="panel">
+    <h2>Visão consolidada de cartões</h2>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Cartão</th>
+                    <th>Compra feita no mês</th>
+                    <th>Parcela que vence no mês</th>
+                    <th>Próxima fatura ({{ proximo_mes_ref|date:"m/Y" }})</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in resumo_cartoes %}
+                <tr>
+                    <td>
+                        <span class="cartao-pill" style="background: {{ item.cor }}; color: {{ item.cor_texto }};">
+                            {{ item.nome }}
+                        </span>
+                    </td>
+                    <td>R$ {{ item.compra_mes|floatformat:2 }}</td>
+                    <td>R$ {{ item.parcela_mes|floatformat:2 }}</td>
+                    <td>R$ {{ item.proxima_fatura|floatformat:2 }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4">Sem movimentações de cartão no período.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}
