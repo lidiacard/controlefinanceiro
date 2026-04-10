@@ -493,6 +493,11 @@ def _montar_contexto_financeiro(mes: int, ano: int, inicio: date, fim: date, pes
     lancamentos_recentes = Lancamento.objects.select_related("categoria", "forma_pagamento").all()
     if pessoa_dashboard:
         lancamentos_recentes = lancamentos_recentes.filter(pessoa=pessoa_dashboard)
+    gastos_resumo_mes = (
+        lancamentos_mes.filter(tipo=Lancamento.Tipo.DESPESA)
+        .select_related("forma_pagamento")
+        .order_by("-data", "-id")
+    )
 
     return {
         "mes": mes,
@@ -519,6 +524,7 @@ def _montar_contexto_financeiro(mes: int, ano: int, inicio: date, fim: date, pes
         "despesas_ano": despesas_ano,
         "saldo_ano": saldo_ano,
         "lancamentos_recentes": lancamentos_recentes[:10],
+        "gastos_resumo_mes": gastos_resumo_mes,
         "parcelas_pagar_mes": parcelas_mes[:12],
         "total_parcelas_pagar_mes": total_parcelas_pagar_mes,
         "alertas_limite": alertas_limite,

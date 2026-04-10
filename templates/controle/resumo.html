@@ -84,28 +84,28 @@
     </article>
 
     <article class="panel">
-        <h2>Categorias estouradas</h2>
+        <h2>Gastos do mês</h2>
         <div class="table-wrap">
             <table>
                 <thead>
                     <tr>
-                        <th>Categoria</th>
-                        <th>Gasto</th>
-                        <th>Limite</th>
-                        <th>Status</th>
+                        <th>Data</th>
+                        <th>Descrição</th>
+                        <th>Pagamento</th>
+                        <th>Valor</th>
                     </tr>
                 </thead>
                 <tbody>
-                    {% for item in categorias_estouradas %}
+                    {% for gasto in gastos_resumo_mes %}
                     <tr>
-                        <td>{{ item.categoria.nome }}</td>
-                        <td>R$ {{ item.gasto|floatformat:2 }}</td>
-                        <td>R$ {{ item.limite|floatformat:2 }}</td>
-                        <td><span class="status-pill status-{{ item.status }}">{{ item.status_label }}</span></td>
+                        <td>{{ gasto.data|date:"d/m/Y" }}</td>
+                        <td>{{ gasto.descricao }}</td>
+                        <td>{{ gasto.forma_pagamento.nome|default:"-" }}</td>
+                        <td>R$ {{ gasto.valor|floatformat:2 }}</td>
                     </tr>
                     {% empty %}
                     <tr>
-                        <td colspan="4">Nenhuma categoria em atenção no período.</td>
+                        <td colspan="4">Nenhum gasto encontrado neste mês.</td>
                     </tr>
                     {% endfor %}
                 </tbody>
